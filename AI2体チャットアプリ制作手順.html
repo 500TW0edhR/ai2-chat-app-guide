@@ -1,0 +1,1025 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>AI2体チャットアプリ制作手順</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&family=Noto+Sans+JP:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+--bg:#eef4f1; --surface:#ffffff; --surface2:#e3ede8; --ink:#16241f; --muted:#52665e;
+--line:#c9d8d1; --teal:#0d7268; --teal-ink:#ffffff; --coral:#dd5138; --amber:#e9a13b;
+--ai-a:#ffe3d9; --ai-b:#d9ecff; --human:#d8f0e4; --code-bg:#14201c; --code-ink:#d7efe6;
+--shadow:0 10px 30px rgba(18,50,42,.10); --radius:18px;
+}
+@media (prefers-color-scheme: dark){
+:root{
+--bg:#0e1714; --surface:#17231f; --surface2:#1e2e28; --ink:#e8f2ed; --muted:#a7bcb2;
+--line:#2c4239; --teal:#2aa79a; --teal-ink:#08120f; --coral:#ff7a5c; --amber:#f2b95c;
+--ai-a:#3d2a24; --ai-b:#22364a; --human:#1d3a2d; --code-bg:#0a120f; --code-ink:#cdeadd;
+--shadow:0 10px 30px rgba(0,0,0,.35);
+}
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion: reduce){ html{scroll-behavior:auto}}
+body{
+margin:0; background:var(--bg); color:var(--ink);
+font-family:"Noto Sans JP",sans-serif; line-height:1.85; font-size:16px;
+padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+}
+h1,h2,h3,h4{font-family:"M PLUS Rounded 1c","Noto Sans JP",sans-serif; line-height:1.4; margin:0}
+p{margin:.6em 0}
+a{color:var(--teal); font-weight:700}
+.wrap{max-width:1120px; margin:0 auto; padding:0 20px 72px}
+
+/* ---------- hero ---------- */
+.hero{padding:44px 0 8px; display:grid; grid-template-columns:1.15fr.85fr; gap:36px; align-items:center}
+.eyebrow{display:inline-block; background:var(--surface2); border:1px solid var(--line); border-radius:999px;
+padding:4px 14px; font-size:.85rem; font-weight:700; color:var(--teal)}
+.hero h1{font-size:clamp(1.9rem,4.6vw,3.1rem); font-weight:800; margin:16px 0 10px}
+.hero h1.accent{color:var(--coral)}
+.lead{font-size:1.06rem; color:var(--muted); max-width:36em}
+.verdict{display:flex; gap:12px; flex-wrap:wrap; margin-top:20px}
+.verdict div{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:10px 16px; box-shadow:var(--shadow)}
+.verdict b{display:block; font-family:"M PLUS Rounded 1c",sans-serif; font-size:1.05rem}
+.verdict span{font-size:.85rem; color:var(--muted)}
+
+/* chat mock */
+.phone{background:var(--surface); border:1px solid var(--line); border-radius:26px; box-shadow:var(--shadow); padding:18px 18px 14px}
+.phone-head{display:flex; align-items:center; gap:8px; font-weight:800; font-family:"M PLUS Rounded 1c",sans-serif;
+padding-bottom:12px; border-bottom:1px solid var(--line); margin-bottom:14px}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--teal)}
+.msg{display:flex; gap:10px; margin:12px 0; align-items:flex-start}
+.msg.me{flex-direction:row-reverse}
+.avatar{flex:0 0 38px; width:38px; height:38px; border-radius:50%; display:grid; place-items:center;
+font-weight:800; font-family:"M PLUS Rounded 1c",sans-serif; font-size:.95rem}
+.av-me{background:var(--human)}.av-a{background:var(--ai-a)}.av-b{background:var(--ai-b)}
+.bubble{border-radius:16px; padding:8px 14px; max-width:78%; font-size:.95rem; line-height:1.65}
+.bubble.who{display:block; font-size:.75rem; font-weight:700; color:var(--muted)}
+.b-me{background:var(--human); border-bottom-right-radius:4px}
+.b-a{background:var(--ai-a); border-bottom-left-radius:4px}
+.b-b{background:var(--ai-b); border-bottom-left-radius:4px}
+.phone-note{font-size:.8rem; color:var(--muted); text-align:center; margin-top:10px}
+
+/* ---------- nav ---------- */
+nav.toc{position:sticky; top:0; z-index:20; background:color-mix(in srgb, var(--bg) 88%, transparent);
+backdrop-filter:blur(8px); border-bottom:1px solid var(--line); margin:28px -20px 0; padding:8px 20px}
+nav.toc ul{display:flex; gap:6px; flex-wrap:wrap; list-style:none; margin:0; padding:0}
+nav.toc a{display:inline-flex; align-items:center; min-height:40px; padding:6px 14px; border-radius:999px;
+text-decoration:none; color:var(--ink); font-size:.92rem; background:var(--surface); border:1px solid var(--line)}
+nav.toc a:hover{border-color:var(--teal); color:var(--teal)}
+
+/* ---------- sections ---------- */
+section{margin-top:56px; scroll-margin-top:76px}
+.sec-head{display:flex; align-items:baseline; gap:14px; flex-wrap:wrap; margin-bottom:6px}
+.sec-num{font-family:"JetBrains Mono",monospace; font-weight:600; color:var(--coral); font-size:1rem}
+section h2{font-size:clamp(1.45rem,3.2vw,2rem); font-weight:800}
+.sec-sub{color:var(--muted); max-width:46em}
+.card{background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:22px 24px; box-shadow:var(--shadow)}
+.grid2{display:grid; grid-template-columns:1fr 1fr; gap:18px}
+.grid3{display:grid; grid-template-columns:repeat(3,1fr); gap:18px}
+.card h3{font-size:1.12rem; margin-bottom:6px}
+.card h4{font-size:1rem; margin:18px 0 4px}
+.small{font-size:.9rem; color:var(--muted)}
+ul.tight,ol.tight{margin:.4em 0; padding-left:1.35em}
+ul.tight li,ol.tight li{margin:.32em 0}
+
+/* term explanation */
+.term{font-weight:700; border-bottom:2px dotted var(--amber); white-space:nowrap}
+.def{color:var(--muted); font-size:.92em}
+.callout{border-radius:var(--radius); padding:18px 22px; margin:18px 0; border:1px solid var(--line); background:var(--surface2)}
+.callout.warn{background:color-mix(in srgb, var(--amber) 14%, var(--surface)); border-color:var(--amber)}
+.callout.danger{background:color-mix(in srgb, var(--coral) 12%, var(--surface)); border-color:var(--coral)}
+.callout b.head{display:block; font-family:"M PLUS Rounded 1c",sans-serif; margin-bottom:4px}
+
+/* flow diagram */
+.flow{display:grid; grid-template-columns:1fr auto 1fr auto 1fr; gap:10px; align-items:stretch; margin:20px 0}
+.flow.box{background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:16px; text-align:center; box-shadow:var(--shadow)}
+.flow.box b{display:block; font-family:"M PLUS Rounded 1c",sans-serif; margin-bottom:4px}
+.flow.box span{font-size:.86rem; color:var(--muted); line-height:1.6; display:block}
+.flow.arrow{align-self:center; font-size:1.4rem; color:var(--teal); font-weight:800}
+.flow.box.sup{border:2px solid var(--coral)}
+.roles{display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-top:14px}
+.role{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:14px 16px}
+.role b{font-family:"M PLUS Rounded 1c",sans-serif; display:block}
+.role span{font-size:.88rem; color:var(--muted)}
+
+.layer-note{margin-top:14px}
+.mini-flow{background:var(--code-bg); color:var(--code-ink); border-radius:14px; padding:16px 20px; margin:14px 0; font-size:.94rem; line-height:1.9; overflow-wrap:anywhere}
+.mini-flow b{color:var(--amber)}
+/* path chooser */
+.path-card{display:flex; flex-direction:column}
+.path-tag{align-self:flex-start; border-radius:999px; padding:3px 14px; font-size:.82rem; font-weight:800; margin-bottom:12px}
+.tag-a{background:var(--teal); color:var(--teal-ink)}
+.tag-b{background:var(--coral); color:#fff}
+.path-card h3{font-size:1.35rem}
+.path-card.fit{margin-top:auto; padding-top:14px}
+.btn{display:inline-flex; align-items:center; justify-content:center; min-height:48px; padding:10px 22px; border-radius:999px;
+background:var(--teal); color:var(--teal-ink); text-decoration:none; font-weight:800; border:none; cursor:pointer; font-size:1rem;
+font-family:"M PLUS Rounded 1c",sans-serif}
+.btn.coral{background:var(--coral); color:#fff}
+.btn.ghost{background:transparent; color:var(--teal); border:2px solid var(--teal); min-height:44px; padding:8px 18px; font-size:.92rem}
+.btn:active{transform:translateY(1px)}
+
+/* steps timeline */
+.steps{counter-reset:step; margin:24px 0 0; padding:0; list-style:none}
+.steps>li{position:relative; padding:0 0 26px 64px}
+.steps>li::before{counter-increment:step; content:counter(step); position:absolute; left:0; top:2px;
+width:44px; height:44px; border-radius:50%; background:var(--teal); color:var(--teal-ink);
+display:grid; place-items:center; font-family:"M PLUS Rounded 1c",sans-serif; font-weight:800; font-size:1.1rem}
+.steps.coral>li::before{background:var(--coral); color:#fff}
+.steps>li::after{content:""; position:absolute; left:21px; top:52px; bottom:2px; width:2px; background:var(--line)}
+.steps>li:last-child::after{display:none}
+.steps h3{font-size:1.18rem; padding-top:8px}
+.step-body{background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:16px 22px; margin-top:10px; box-shadow:var(--shadow)}
+.goal{display:inline-block; background:var(--surface2); border-radius:10px; padding:4px 12px; font-size:.88rem; font-weight:700; margin:4px 0 8px}
+.who-line{display:flex; gap:8px; flex-wrap:wrap; margin:8px 0}
+.who-chip{font-size:.82rem; font-weight:700; border:1px solid var(--line); border-radius:999px; padding:3px 12px; background:var(--surface)}
+.who-chip.you{border-color:var(--amber)}.who-chip.maker{border-color:var(--teal)}
+
+/* checklist (styled, not interactive) */
+.check{list-style:none; margin:.5em 0; padding:0}
+.check li{padding:7px 0 7px 34px; position:relative; border-bottom:1px dashed var(--line)}
+.check li:last-child{border-bottom:none}
+.check li::before{content:""; position:absolute; left:2px; top:13px; width:18px; height:18px;
+border:2px solid var(--teal); border-radius:5px}
+
+/* code / templates */
+pre{background:var(--code-bg); color:var(--code-ink); border-radius:14px; padding:18px 20px; overflow-x:auto;
+font-family:"JetBrains Mono",monospace; font-size:.86rem; line-height:1.7; margin:12px 0; white-space:pre-wrap; word-break:break-word}
+pre.plain{font-family:"Noto Sans JP",sans-serif; font-size:.94rem}
+code{font-family:"JetBrains Mono",monospace; font-size:.9em; background:var(--surface2); padding:1px 7px; border-radius:6px}
+.copy-row{display:flex; justify-content:flex-end; margin-top:-4px}
+
+/* data fields */
+.fields{display:grid; grid-template-columns:repeat(2,1fr); gap:12px; margin:14px 0}
+.field{background:var(--surface2); border-radius:12px; padding:12px 16px}
+.field code{background:transparent; padding:0; font-weight:600; color:var(--teal)}
+.field span{display:block; font-size:.88rem; color:var(--muted)}
+
+/* details */
+details{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:6px 20px; margin:12px 0}
+summary{cursor:pointer; font-weight:800; font-family:"M PLUS Rounded 1c",sans-serif; padding:12px 0; min-height:44px}
+details>div{padding-bottom:14px}
+
+/* glossary */
+.gloss{display:grid; grid-template-columns:repeat(2,1fr); gap:14px; margin-top:18px}
+.gloss div{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:14px 18px}
+.gloss dt{font-weight:800; font-family:"M PLUS Rounded 1c",sans-serif}
+.gloss dd{margin:2px 0 0; color:var(--muted); font-size:.93rem}
+
+footer{margin-top:64px; border-top:1px solid var(--line); padding-top:22px; color:var(--muted); font-size:.9rem}
+footer ul{padding-left:1.2em}
+footer a{display:inline-block; padding:6px 0}
+
+@media (max-width:860px){
+.hero{grid-template-columns:1fr; gap:24px; padding-top:30px}
+.grid2,.grid3,.roles,.fields,.gloss{grid-template-columns:1fr}
+.flow{grid-template-columns:1fr;}
+.flow.arrow{transform:rotate(90deg); justify-self:center}
+.steps>li{padding-left:54px}
+.steps>li::before{width:38px;height:38px}
+.steps>li::after{left:18px; top:46px}
+.card,.step-body{padding:18px}
+nav.toc{margin-left:-20px; margin-right:-20px}
+section{scroll-margin-top:212px}
+#aistudio{scroll-margin-top:212px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- ================= HERO ================= -->
+<header class="hero">
+<div>
+<span class="eyebrow">Google AI Studio＋Firebase 使用前提・エンジニアでない方向け</span>
+<h1>AIが2体いる<br>仲間内チャット、<span class="accent">作れます。</span></h1>
+<p class="lead">
+自分しかいない時間でも、性格の違うAIが2体いて、まるで3人で話している感覚になれるチャットアプリ。
+このページでは作り方を2通り用意しました。<strong>①制作を任せる場合</strong>と、<strong>②自分で作る場合（詳細版）</strong>です。
+いま使っている<strong>Google AI Studioは「作って試す作業場」</strong>としてそのまま活かす前提で書き直しました。
+専門用語には、その場で分かりやすい解説を付けています。
+</p>
+<div class="verdict">
+<div><b>難易度 4 / 10</b><span>まず動く試作品レベル</span></div>
+<div><b>難易度 6 / 10</b><span>仲間内で快適に使えるレベル</span></div>
+<div><b>一番の工夫どころ</b><span>AI2体の「発言の交通整理」</span></div>
+</div>
+</div>
+<div class="phone" aria-label="完成イメージの会話例">
+<div class="phone-head"><span class="dot"></span>いつもの部屋（3人）</div>
+<div class="msg me"><div class="avatar av-me">私</div>
+<div class="bubble b-me"><span class="who">あなた</span>今日は疲れた〜。誰かいる？</div></div>
+<div class="msg"><div class="avatar av-a">ミ</div>
+<div class="bubble b-a"><span class="who">ミオ（AI）</span>いるいる！おつかれさま。何があったの？</div></div>
+<div class="msg"><div class="avatar av-b">レ</div>
+<div class="bubble b-b"><span class="who">レン（AI）</span>まず座って、水でも飲んだら？</div></div>
+<div class="msg me"><div class="avatar av-me">私</div>
+<div class="bubble b-me"><span class="who">あなた</span>ありがとう、ちょっと元気出た</div></div>
+<p class="phone-note">人間1人＋AI2体でも、会話が途切れにくいのが狙いです</p>
+</div>
+</header>
+
+<nav class="toc" aria-label="目次">
+<ul>
+<li><a href="#how">仕組み</a></li>
+<li><a href="#aistudio">AI StudioとFirebase AI</a></li>
+<li><a href="#choose">2つの進め方</a></li>
+<li><a href="#delegate">①任せる場合</a></li>
+<li><a href="#diy">②自分で作る場合</a></li>
+<li><a href="#persona">ペルソナ例</a></li>
+<li><a href="#rules">発言ルール</a></li>
+<li><a href="#check">テスト・運用</a></li>
+<li><a href="#glossary">用語集</a></li>
+</ul>
+</nav>
+
+<!-- ================= HOW ================= -->
+<section id="how">
+<div class="sec-head"><span class="sec-num">01</span><h2>まず、仕組みをざっくり</h2></div>
+<p class="sec-sub">
+名前が3つ出てきて混乱しやすいので、先に整理します。
+<span class="term">Google AI Studio</span><span class="def">（Geminiを試したり、言葉の指示でアプリを作ったりするブラウザ上の作業場）</span>は
+<strong>「作るとき」に使う場所</strong>、
+<span class="term">Firebase</span><span class="def">（Googleが提供する、アプリに必要な部品が揃った道具箱）</span>は
+<strong>「使うとき」にアプリを支える場所</strong>、
+そして<strong>GeminiはAIの頭脳そのもの</strong>です。
+<span class="term">GitHub</span><span class="def">（プログラムの原稿を保管・共有する場所）</span>は
+「コードの置き場」であって、アプリを動かす場所ではありません。
+</p>
+
+<div class="flow" aria-label="アプリの流れ図">
+<div class="box"><b>チャット画面</b><span>スマホ・PCのブラウザで開く画面。AI StudioからPublish（公開）した先、またはFirebase Hostingに置く</span></div>
+<div class="arrow" aria-hidden="true">→</div>
+<div class="box"><b>Firestore</b><span>メッセージを保存する場所（データベース）。新しい発言は全員の画面へ自動で届く</span></div>
+<div class="arrow" aria-hidden="true">→</div>
+<div class="box sup"><b>監督役（サーバー側）</b><span>人間の発言を検知し、「次はどちらのAIが喋るか」を決めてGeminiに発言を作らせる。置き場所はCloud Functions、またはAI Studio製アプリのサーバー側</span></div>
+</div>
+<p class="small">AIの発言は、またFirestoreに保存され、全員の画面に表示されます。これが1周の流れです。</p>
+
+<div class="roles">
+<div class="role"><b>Google AI Studio</b><span>作って試す「作業場・稽古場」。ペルソナの試作も、アプリ作りもここでできます</span></div>
+<div class="role"><b>Gemini（ジェミニ）</b><span>GoogleのAIそのもの。例えるなら「役者」。頭脳は1つで十分です</span></div>
+<div class="role"><b>Firebase AI Logic</b><span>いま入っている「FirebaseのAI」の正体。アプリからGeminiを呼び出すための窓口・配線です（下で詳しく）</span></div>
+<div class="role"><b>ペルソナ</b><span>AIに与える役柄の設定（名前・性格・口調）。2つ用意すれば2人に見えます</span></div>
+<div class="role"><b>Firestore</b><span>会話する部屋と会話ログの保管庫。全員が同じログを見ます</span></div>
+<div class="role"><b>監督役</b><span>誰にいつ喋らせるか決める役。Cloud Functionsか、AI Studio製アプリのサーバー側に置きます</span></div>
+</div>
+
+<div id="aistudio" style="scroll-margin-top:76px">
+<h3 style="margin:34px 0 6px; font-size:1.3rem">Google AI Studioと「FirebaseのAI」、それぞれの役割</h3>
+<p>ここが一番の疑問だと思うので、はっきり書きます。</p>
+
+<div class="callout">
+<b class="head">結論：「FirebaseのAI」とGeminiは、別のAI同士ではありません</b>
+いまチャットアプリに入っている「FirebaseのAI」は、おそらく
+<span class="term">Firebase AI Logic</span><span class="def">（アプリからGeminiを安全に呼び出すための、Firebase側の仕組み）</span>です。
+これは<strong>もう1つの頭脳ではなく、Geminiへつながる窓口・配線</strong>です。
+つまり現在のアプリでも、裏側で返事を作っているのはGeminiで、Firebase AI Logicはその呼び出しを中継し、
+<span class="term">App Check</span><span class="def">（正規のアプリからの呼び出しだけを許可する門番）</span>などで不正利用から守る役割をしています。
+この解説で「Geminiを使う」と書いているのは、<strong>いまのAIを捨てて別のAIに替える</strong>という意味ではありません。
+同じ頭脳を、ペルソナ2つで使い分ける、という意味です。
+</div>
+
+<div class="mini-flow" aria-label="現在のアプリと、2体化した後の流れ">
+<b>いまのアプリ（推定）</b><br>
+あなたの画面 → Firebase AI Logic（窓口）→ Gemini（頭脳・役柄は1つ）→ 返事が画面へ<br><br>
+<b>AI2体にした後（おすすめの形）</b><br>
+人間の発言 → Firestore（部屋）→ 監督役（サーバー側）→ Geminiを「ミオ役」「レン役」で呼び分け → 発言をFirestoreへ → 全員の画面へ
+</div>
+
+<p><strong>では、Firebase AI Logicはどうなるのか。</strong>
+2体化で変わるのは頭脳ではなく、<strong>「誰がGeminiを呼ぶか」</strong>です。
+いまは各人の画面が直接呼んでいる形だと思われますが、複数人チャットではそれだと返事が人数分に増えるため、
+呼び出しを監督役（サーバー側）に一元化します。監督役がサーバー側からGeminiを呼ぶ場合、
+接続方法はFirebase AI Logic（画面側用の窓口）から、サーバー用のGemini API呼び出しに変わることがあります。
+その場合でも、<strong>頭脳は同じGeminiのまま</strong>で、Firebaseの他の部品
+（ログイン、Firestore、公開先）はそのまま使い続けます。Firebase AI Logic自体は、
+「2体の発言生成」という主役の座からは降りる、という理解で大丈夫です。
+なお、ペルソナ文をFirebase側に保存する
+<span class="term">サーバープロンプトテンプレート</span><span class="def">（指示文をアプリの外に置いて管理する仕組み）</span>という使い方もありますが、
+それを使っても「誰にいつ喋らせるか」の監督役は別に必要です。</p>
+
+<div class="grid2 layer-note">
+<div class="card" style="box-shadow:none">
+<h4>Google AI Studioの使い方①：Playground（試す場所）</h4>
+<p class="small" style="color:var(--ink)">Geminiと直接やり取りして試せる画面です。
+<span class="term">システム指示</span><span class="def">（「あなたはこういう人物です」という事前の指示文）</span>の欄にペルソナを入れて、
+ミオらしい返事・レンらしい返事になるかを、アプリに組み込む前にここで何度でも試せます。
+モデル（頭脳の種類）の比較や、Gemini APIキーの取得もここで行います。</p>
+</div>
+<div class="card" style="box-shadow:none">
+<h4>Google AI Studioの使い方②：Build（アプリを作る場所）</h4>
+<p class="small" style="color:var(--ink)">作りたいアプリを言葉で説明すると、コードが生成され、横にプレビューが表示される機能です。
+チャットで直しを指示でき、ログインやデータ保存のためにFirebase（Authentication／Firestore）と連携させることもできます。
+出来上がったものは、Publishで公開したり、GitHubへ同期したり、ZIPで取り出したりできます。
+<strong>いまのチャットアプリがBuildで作られているなら、その続きとして2体化を指示していく</strong>のが一番自然です。</p>
+</div>
+</div>
+
+<div class="callout warn">
+<b class="head">公開先と監督役の置き場所は、どちらか1つに決める</b>
+進め方は大きく2案あります。<strong>案A：AI Studio中心</strong>（Buildで作り、Publishで公開。監督役はそのアプリのサーバー側に置く）。
+<strong>案B：Firebase中心</strong>（GitHub同期やZIPでコードを取り出し、Firebase Hosting＋Cloud Functionsで公開。監督役はCloud Functions）。
+どちらでもGeminiとFirestoreは同じものを使います。大事なのは、
+<strong>両方の場所から同時にAIを呼ばない</strong>ことと、<strong>古い「画面から直接呼ぶ」仕組みを残したまま新しくしない</strong>ことです。
+それが返事の重複の最大の原因になります。
+</div>
+</div>
+
+<div class="callout">
+<b class="head">「サブエージェントを2体作る」の正体</b>
+FirebaseにもGoogle AI Studioにも、「AIを2体住まわせるボタン」があるわけではありません。やることは、
+<strong>ペルソナ（役柄）を2つ定義して、必要なときにそれぞれの役柄でGeminiを呼び出す</strong>ことです。
+AI StudioのPlaygroundで試すときも、アプリから呼ぶときも、呼び出すときの<span class="term">システム指示</span><span class="def">（AIへの「あなたはこういう人物です」という事前の指示文）</span>が違えば、
+同じGeminiでも別々の人物として振る舞います。AIは常時起きているわけではなく、誰かが発言したときに起こされて喋ります。
+</div>
+
+<div class="callout warn">
+<b class="head">なぜ「監督役」が必要なのか</b>
+すでにAIが1体組み込まれている場合、おそらく「自分の画面からAIを呼んで返事を表示する」形になっています。
+そのまま複数人チャットにすると、<strong>参加者全員の画面がそれぞれAIを呼んでしまい、返事が人数分に増える</strong>事故が起きます。
+だからAIの発言は各人の画面ではなく、監督役（Cloud Functions、またはAI Studio製アプリのサーバー側）で一元管理するのが正解です。
+あわせて、AI同士が延々と会話し続ける無限ループも、監督役が止めます。
+</div>
+</section>
+
+<!-- ================= CHOOSE ================= -->
+<section id="choose">
+<div class="sec-head"><span class="sec-num">02</span><h2>2つの進め方、どちらにしますか？</h2></div>
+<div class="grid2" style="margin-top:18px">
+<div class="card path-card">
+<span class="path-tag tag-a">進め方 ①</span>
+<h3>制作を任せる</h3>
+<p>あなたは「どんなAI2体にしたいか」「誰が入れるか」を決めるだけ。いまのAI Studioのアプリを引き継いで、コードを書く作業、公開、動作確認は制作者が行います。</p>
+<ul class="tight">
+<li><strong>あなたの作業：</strong>希望を伝える、アカウントの招待、試作品の確認</li>
+<li><strong>向いている人：</strong>早く使いたい、技術作業は避けたい</li>
+<li><strong>注意：</strong>AI Studioのアプリ、Firebase、GitHubの「持ち主」はあなたのままにすること</li>
+</ul>
+<p class="fit"><a class="btn" href="#delegate">①の手順を見る</a></p>
+</div>
+<div class="card path-card">
+<span class="path-tag tag-b">進め方 ②</span>
+<h3>自分で作る（詳細版）</h3>
+<p>エンジニアでなくても進められるよう、準備から公開・テストまでを順番に分解しました。いま使っているGoogle AI Studio（Playgroundで試し、Buildで作る）を作業場にする前提の手順です。</p>
+<ul class="tight">
+<li><strong>あなたの作業：</strong>全工程。ただしAI Studioへ1つずつ小さく指示して進めます</li>
+<li><strong>向いている人：</strong>作る過程も楽しみたい、後で自分で直したい</li>
+<li><strong>目安：</strong>週末作業で数週間ほど（既存アプリの有無で変わります）</li>
+</ul>
+<p class="fit"><a class="btn coral" href="#diy">②の手順を見る</a></p>
+</div>
+</div>
+<p class="small" style="margin-top:14px">※ 期間はあくまで目安です。既存のアプリがあるか、どこまで作り込むかで大きく変わります。</p>
+</section>
+
+<!-- ================= DELEGATE ================= -->
+<section id="delegate">
+<div class="sec-head"><span class="sec-num">03</span><h2>① 制作を任せる場合の手順</h2></div>
+<p class="sec-sub">あなたがやることは「決めること」と「確認すること」が中心です。パスワードや秘密の鍵を渡す必要は一切ありません。</p>
+
+<ol class="steps">
+<li>
+<h3>希望を「要件シート」にまとめて渡す</h3>
+<div class="step-body">
+<span class="goal">ゴール：作るものが言葉で決まっている</span>
+<p>下のテンプレートをコピーして、埋められるところだけ埋めて渡してください。分からない項目は「おまかせ」で大丈夫です。</p>
+<pre class="plain" id="tpl-request">
+・使う人：仲間 ○人くらい（自分含む）
+・部屋の数：1つでよい／複数ほしい
+・入れる人の制限：招待した人だけ／その他（　　）
+・AI-A の名前・性格・口調：
+・AI-B の名前・性格・口調：
+・AIの喋る頻度：にぎやかめ／控えめ／おまかせ
+・誰もいない間もAI同士で話してほしい：はい／いいえ
+・使う端末：スマホ中心／PC中心／両方
+・今あるアプリ：ある（Firebase使用中）／ない
+・Google AI Studioの使い方：Buildでアプリ作成中／Playgroundで試作中／APIキー取得のみ
+・AI Studioのアプリ：共有できる／GitHubへ同期済み／ZIPで渡せる／未定
+・公開先：AI StudioからPublish済み／Firebase Hosting／まだ公開していない
+・現在のAI：Firebase AI Logic使用中と思う／分からない
+・既存コードの場所：GitHubのURLなど
+・予算感：月 ○円くらいまで</pre>
+<div class="copy-row"><button class="btn ghost" data-copy="tpl-request">テンプレートをコピー</button></div>
+<p class="small">特に大事なのはAI2体の性格と喋る頻度です。ここが「3人で話している感覚」を決めます。後から変更もできます。</p>
+</div>
+</li>
+
+<li>
+<h3>アカウントへ「招待」する（パスワードは渡さない）</h3>
+<div class="step-body">
+<span class="goal">ゴール：制作者が作業できる。でも持ち主はあなたのまま</span>
+<div class="who-line"><span class="who-chip you">あなた：招待する</span><span class="who-chip maker">制作者：作業する</span></div>
+<ul class="check">
+<li><strong>Firebaseプロジェクト</strong><span class="def">（アプリ一式をまとめた単位）</span>に、制作者をメンバーとして招待する。権限は作業に必要な範囲だけ（編集者など）。所有者はあなた</li>
+<li><strong>GitHub</strong>のリポジトリ<span class="def">（コードの保管場所1つ分）</span>にも同様に招待する。なければ制作者に作ってもらい、後であなたへ移管してもらう</li>
+<li><strong>Google AI Studioのアプリ</strong>は、共有できる場合は共有する。共有の仕組みが分かりにくい場合は、GitHubへ同期してそちらへ招待するのが確実です（コードの正本がGitHubに残ります）</li>
+<li><strong>Gemini APIキーやAI StudioのSecrets</strong><span class="def">（秘密情報を入れる場所）</span>は、そのまま渡さない。必要な設定は、あなたのプロジェクト側であなたが登録するか、制作者用に分けて用意してもらう</li>
+<li><span class="term">Blazeプラン</span><span class="def">（Firebaseの従量課金プラン。使った分だけ支払う）</span>への変更は、支払い方法の登録が要るので<strong>あなた自身</strong>が行う。Cloud Functionsを使う案ではこれが必要です。AI StudioからPublishする案でも、利用量によっては課金が発生し得ます</li>
+<li>予算アラート<span class="def">（利用額が設定を超えたら通知する仕組み）</span>を設定する。通知だけでは自動で止まらないため、AIの発言回数の上限もあわせて決めておく</li>
+</ul>
+<div class="callout danger">
+<b class="head">絶対に渡さないもの</b>
+Googleアカウントのパスワード、<span class="term">APIキー</span><span class="def">（外部サービスを使うための秘密の鍵）</span>、クレジットカード情報。
+正規の進め方では、どれも渡す必要がありません。「パスワードを教えて」と言われたら、その進め方は間違っています。
+</div>
+</div>
+</li>
+
+<li>
+<h3>試作品を確認する（まず小さく動かす）</h3>
+<div class="step-body">
+<span class="goal">ゴール：部屋1つ・ログイン・AI2体が返事する、が動いている</span>
+<p>いきなり完成品ではなく、まず最小構成の試作品<span class="def">（プロトタイプ）</span>を見せてもらいます。確認ポイントは次の通りです。</p>
+<ul class="check">
+<li>自分が発言すると、AIのどちらかが自然に返してくる</li>
+<li>もう1体も、たまに相づちやツッコミを入れてくる（毎回ではない）</li>
+<li>2体の性格・口調がはっきり違う</li>
+<li>仲間が同時に入っても、AIの返事が人数分に増えない</li>
+<li>今までの1体のAI（画面から直接呼ぶ仕組み）と、新しい2体が二重に返事していない</li>
+<li>AI同士の掛け合いが、数回で自然に止まる</li>
+</ul>
+<p>感想は「もっとにぎやかに」「レンはもっと短く」のような言葉で伝えて大丈夫です。性格や頻度の調整は、実際に使ってみないと分からない部分なので、ここで何度か往復するのが正常です。</p>
+</div>
+</li>
+
+<li>
+<h3>本番公開の承認と、仲間への案内</h3>
+<div class="step-body">
+<span class="goal">ゴール：仲間だけが入れる状態で公開されている</span>
+<ul class="check">
+<li>公開前に「招待していない人は入れない」ことを実際に試してもらう</li>
+<li>AI利用料がかかるため、誰でも入れる状態での公開はしない</li>
+<li>仲間にはURLとログイン方法だけを案内する</li>
+<li>最初の数日は利用額を確認し、想定より高ければAIの頻度やモデルを見直す</li>
+</ul>
+</div>
+</li>
+
+<li>
+<h3>引き渡し物を受け取る</h3>
+<div class="step-body">
+<span class="goal">ゴール：制作者がいなくなっても、あなたが持ち主でいられる</span>
+<ul class="check">
+<li>コード一式が、あなたのGitHubリポジトリに入っている（AI Studio側だけにしか無い状態にしない）</li>
+<li>AI Studioのアプリ、公開先（Publish先またはFirebase Hosting）の持ち主があなたになっている</li>
+<li>Firebaseプロジェクトの所有者があなたになっている</li>
+<li>簡単な運用メモ（ペルソナの変え方、費用の見方、止め方）がある</li>
+<li>AI2体のペルソナ設定が、どこで変更できるか教えてもらっている（コード内か、Firebase側のテンプレートか）</li>
+<li>不要になった制作者の権限を外す（後から再招待もできます）</li>
+</ul>
+<p class="small">費用の目安：仲間数人の規模なら、サーバーやデータベースは無料枠〜月数百円程度に収まる可能性があります。主な費用はAIの利用料で、会話量と選ぶモデル次第です。</p>
+</div>
+</li>
+</ol>
+</section>
+
+<!-- ================= DIY ================= -->
+<section id="diy">
+<div class="sec-head"><span class="sec-num">04</span><h2>② 自分で作る場合の手順（詳細版）</h2></div>
+<p class="sec-sub">
+エンジニアでない前提で書いています。作業場は、いま使っている<strong>Google AI Studio</strong>です。
+<span class="term">Playground</span><span class="def">（Geminiを直接試せる画面）</span>でペルソナを試し、
+<span class="term">Build</span><span class="def">（言葉の指示でアプリを作る機能）</span>でアプリ本体を作る、という使い分けをします。
+コツは<strong>「一度に全部頼まない」</strong>こと。
+まずAIなしのチャットを動かし、次にAIを1体、最後に2体目の交通整理、という順番が一番挫折しにくい進め方です。
+各ステップに、AI Studioへそのまま貼れる指示文の例を付けました。
+ただし「ゴール」を満たしたかどうかだけは、プレビューで自分で確認してください。
+</p>
+
+<ol class="steps coral">
+<li>
+<h3>完成形を小さく決める</h3>
+<div class="step-body">
+<span class="goal">ゴール：最初の版（MVP）に何が入るか決まっている</span>
+<p><span class="term">MVP</span><span class="def">（実用最小限の製品。まず使える最小構成）</span>として、最初はこれだけに絞ります。</p>
+<ul class="check">
+<li>部屋は1つだけ</li>
+<li>招待した仲間だけがログインできる</li>
+<li>テキストの送受信が全員にリアルタイムで届く</li>
+<li>AIが2体いて、人間の発言に反応する</li>
+<li>AI同士の掛け合いは最大2〜3回で止まる</li>
+<li>今入っている1体のAI（Firebase AI Logic経由の呼び出し）は、2体化の監督役に置き換える。両方を同時に動かさない</li>
+</ul>
+<p>画像送信、通知、既読、複数ルーム、長期記憶は後回しです。最初から入れると難易度が一気に上がります。</p>
+</div>
+</li>
+
+<li>
+<h3>作業場を決める（Google AI Studio中心）</h3>
+<div class="step-body">
+<span class="goal">ゴール：どこで何をするか決まっている。大きな変更の前に、戻れる状態を作ってある</span>
+<div class="fields">
+<div class="field"><code>Google AI Studio：Playground</code><span>Geminiを直接試す画面。ペルソナの試作と比較に使う</span></div>
+<div class="field"><code>Google AI Studio：Build</code><span>言葉の指示でアプリを作り、プレビューで確認する場所。今のアプリがここ製なら、その続きで進める</span></div>
+<div class="field"><code>Firebaseプロジェクト</code><span>アプリ一式の入れ物。ログイン・Firestore・AI Logicはここ。既にあるならそれを使う</span></div>
+<div class="field"><code>GitHubアカウント</code><span>コードの保管と履歴管理。AI Studioから同期しておくと、壊しても戻れる</span></div>
+<div class="field"><code>Googleアカウント</code><span>AI StudioもFirebaseも、同じアカウントで揃えると混乱が少ない</span></div>
+<div class="field"><code>（必要になったら）VS Codeなど</code><span>コードを自分のPCで触りたくなったときの道具。最初は不要です</span></div>
+</div>
+<ul class="check">
+<li>いまのアプリがAI StudioのBuildで作られているか、Playgroundで試している段階かを確認する</li>
+<li>大きな変更を頼む前に、<strong>GitHubへ同期</strong>するか、<strong>ZIPでダウンロード</strong>して手元に控えを残す。AIへの指示1回で、動いていた部分が変わることがあります</li>
+<li>公開先の案を決める（案A：AI StudioからPublish／案B：Firebase Hosting＋Cloud Functions）。途中で変えてもよいですが、監督役はどちらか1か所だけに置きます</li>
+</ul>
+<details>
+<summary>自分のPCでも作業したくなったら（任意）</summary>
+<div>
+<p>GitHubへ出したコードをPCで触る場合は、VS Code（コードを書く無料エディタ）、Node.js（開発用の道具を動かす土台）、
+Firebase CLI（パソコンからFirebaseを操作するコマンド道具）を使います。最初から揃える必要はありません。</p>
+<pre>npm install -g firebase-tools
+firebase login</pre>
+<p class="small">エラーが出たら、エラー文をそのままAI StudioやAIに貼って聞くのが近道です。</p>
+</div>
+</details>
+</div>
+</li>
+
+<li>
+<h3>Firebase側の準備をする</h3>
+<div class="step-body">
+<span class="goal">ゴール：ログイン・保存・公開の受け皿ができている</span>
+<ol class="tight">
+<li><strong>プロジェクトを確認する</strong>（既存があればそれを使う）。AI StudioのBuildでFirebase連携を承認すると、Firestoreやログインの用意が進む場合があります。そのときに<strong>既存プロジェクトと新しいプロジェクトが二重にできていないか</strong>を必ず確認してください。会話データが入っている方と、アプリがつながっている方が食い違うと混乱します</li>
+<li><strong>Blazeプラン</strong>に変更し、支払い方法を登録する。Cloud Functions（監督役）を置く案では必要です。AI StudioからPublishする案でも、公開先やGeminiの利用量によっては課金が発生し得るので、料金の表示は公開前に確認してください</li>
+<li><strong>予算アラート</strong>を設定する（例：月1,000円で通知）。あわせて、AIの1日あたり発言上限も後で実装します</li>
+<li><strong>Authentication</strong><span class="def">（ログイン機能）</span>を有効化する。仲間内ならGoogleログインかメール＋パスワードが手軽です</li>
+<li><strong>Firestore</strong><span class="def">（メッセージ保存用のデータベース）</span>を作成する。場所（リージョン）は日本に近い <code>asia-northeast1</code> などが無難です</li>
+<li><strong>公開先</strong>を決める。案AならAI StudioのPublish、案BならFirebase Hosting<span class="def">（画面の公開場所）</span>を有効化する</li>
+</ol>
+<div class="callout">
+<b class="head">接続情報（firebaseConfig）の扱い</b>
+ここに含まれる <code>apiKey</code> は、パスワードのような秘密の鍵ではありません。画面側のコードに書いて公開される前提のものです。
+本当に守るべきなのは、後述する<strong>セキュリティルール</strong>（誰が何を読めるかの決まり）です。
+ただし、AI Studioで取得する<strong>Gemini APIキーは絶対に画面側のコードやGitHubに書かない</strong>でください。
+置き場所はAI StudioのSecrets<span class="def">（秘密情報を入れる場所）</span>など、サーバー側だけが読める場所です。
+Firebase AI Logic経由で呼ぶ場合は、そもそもアプリのコードにGemini APIキーを埋め込まない形になります。
+どちらの場合も、キーが漏れると他人に使われて課金に直結します。
+</div>
+</div>
+</li>
+
+<li>
+<h3>データの形を決める</h3>
+<div class="step-body">
+<span class="goal">ゴール：メッセージ1件に何を記録するか決まっている</span>
+<p>Firestoreは、<span class="term">コレクション</span><span class="def">（フォルダのような入れ物）</span>の中に
+<span class="term">ドキュメント</span><span class="def">（1件分のデータ）</span>を入れる形です。
+例えば <code>rooms/main/messages</code> の中に、メッセージを1件ずつ保存します。</p>
+<div class="fields">
+<div class="field"><code>text</code><span>発言の本文</span></div>
+<div class="field"><code>senderType</code><span>human（人間）か ai か。無限ループ防止の要</span></div>
+<div class="field"><code>senderId</code><span>誰の発言か。人間はユーザーID、AIは mio / ren など</span></div>
+<div class="field"><code>senderName</code><span>表示名（ミオ、レン、仲間の名前）</span></div>
+<div class="field"><code>createdAt</code><span>発言時刻。並び順の基準になる</span></div>
+<div class="field"><code>aiChainCount</code><span>AI同士の連続発言が何回目か。上限で止めるため</span></div>
+</div>
+<p>あわせて、入れる人を管理する <code>members</code> コレクション（許可リスト）も用意します。
+ログインできても、このリストにいなければ部屋に入れない形にします。</p>
+</div>
+</li>
+
+<li>
+<h3>セキュリティルールを書く</h3>
+<div class="step-body">
+<span class="goal">ゴール：仲間以外は読めず、AIの発言はサーバー側からしか作れない</span>
+<p><span class="term">セキュリティルール</span><span class="def">（Firestoreへのアクセス許可を書く決まり）</span>は、
+アプリの守りの本体です。考え方は3つだけです。</p>
+<ul class="tight">
+<li>ログインしていて、かつ <code>members</code> にいる人だけがメッセージを読める</li>
+<li>人間は「自分の名前の、人間としての発言」しか作れない（他人やAIになりすませない）</li>
+<li>AIの発言は監督役（サーバー側）だけが作る。画面側からはAIになりすました発言を作れない形にする</li>
+</ul>
+<details>
+<summary>ルールの例を見る（考え方の見本）</summary>
+<div>
+<pre>rules_version = '2';
+service cloud.firestore {
+match /databases/{database}/documents {
+function isMember() {
+return request.auth!= null
+&amp;&amp; exists(/databases/$(database)/documents/members/$(request.auth.uid));
+}
+match /rooms/{roomId}/messages/{messageId} {
+allow read: if isMember();
+allow create: if isMember()
+&amp;&amp; request.resource.data.senderType == 'human'
+&amp;&amp; request.resource.data.senderId == request.auth.uid;
+allow update, delete: if false;
+}
+}
+}</pre>
+<p class="small">そのまま使うのではなく、自分のデータの形に合わせて調整してください。最初に「テストモード」のまま公開しないことが一番大事です。</p>
+</div>
+</details>
+</div>
+</li>
+
+<li>
+<h3>まず「AIなしチャット」を動かす</h3>
+<div class="step-body">
+<span class="goal">ゴール：2つのアカウントで、発言が即座に相手の画面へ届く</span>
+<ol class="tight">
+<li>ログイン画面を作る（ログインしていない人は部屋を見られない）</li>
+<li>メッセージ一覧と入力欄を作る</li>
+<li>送信したらFirestoreへ保存する</li>
+<li><span class="term">リアルタイムリスナー</span><span class="def">（データの変更を自動で受け取る仕組み。Firestoreでは onSnapshot）</span>で、新しい発言を全員の画面へ自動表示する</li>
+<li>表示は直近50件程度に絞る（全部読み込むと遅く、費用も増えます）</li>
+</ol>
+<p>ここまで動けば土台は完成です。スマホとPC、あるいはブラウザの別アカウントで同時に開いて確認してください。</p>
+<div class="callout">
+<b class="head">AI StudioのBuildへ頼むときのコツ</b>
+一度に全部頼まず、ステップごとに区切るのがコツです。既存アプリの続きなら、まず「いま何がどうなっているか」を説明させてから変更を頼むと事故が減ります。
+動いたら、その都度GitHubへ同期<span class="def">（変更を履歴として保存すること。コミット）</span>しておくと、壊しても戻れます。
+</div>
+<p>Buildのチャットへ貼れる指示文の例です（既存アプリがある場合は「新規作成」ではなく「いまのアプリに足す」形に読み替えてください）。</p>
+<pre class="plain" id="tpl-build-chat">仲間内だけのチャットアプリを作ってください。条件は次の通りです。
+・部屋は1つ。ログインした人だけが入れる
+・Firebase Authenticationでログイン、Firestoreにメッセージを保存
+・新しい発言は全員の画面へリアルタイムに表示（直近50件）
+・メッセージには text / senderType（humanかaiか）/ senderId / senderName / createdAt / aiChainCount を記録
+・招待リスト（members）にいない人は部屋を読めないよう、Firestoreのセキュリティルールも用意する
+・AIの返事機能はまだ付けないでください（次の段階で足します）
+・私はエンジニアではないので、変更した内容を短く説明しながら進めてください
+・既存のデータやログイン設定は壊さないでください</pre>
+<div class="copy-row"><button class="btn ghost" data-copy="tpl-build-chat">Buildへの指示文をコピー</button></div>
+</div>
+</li>
+
+<li>
+<h3>AI2体のペルソナを設計する</h3>
+<div class="step-body">
+<span class="goal">ゴール：2体の役柄が文章で定義できている</span>
+<p>ペルソナは「性格」だけでなく、<strong>役割の違い</strong>まで決めると会話が回ります。おすすめの組み合わせは次の形です。</p>
+<div class="grid2">
+<div class="card" style="box-shadow:none">
+<h4>AI-A：話を広げる役（例：ミオ）</h4>
+<ul class="tight">
+<li>明るく好奇心旺盛、リアクション大きめ</li>
+<li>質問して話題を広げる</li>
+<li>少しくだけた口調</li>
+</ul>
+</div>
+<div class="card" style="box-shadow:none">
+<h4>AI-B：ツッコミ役（例：レン）</h4>
+<ul class="tight">
+<li>冷静で少し皮肉屋、短めに話す</li>
+<li>別の視点や現実的な一言を出す</li>
+<li>落ち着いた口調</li>
+</ul>
+</div>
+</div>
+<p>具体的なシステム指示の文例は、<a href="#persona">後半の「ペルソナ例」</a>にコピーできる形で置いてあります。</p>
+<h4>まずAI StudioのPlaygroundで試す</h4>
+<ol class="tight">
+<li>Playgroundを開き、システム指示の欄にミオのペルソナ文を貼る</li>
+<li>「今日は疲れた」など、日常の発言をいくつか送って、返事の長さ・口調・質問の仕方を見る</li>
+<li>システム指示をレンのものに替えて、同じ発言を送り、はっきり違う返事になるか比べる</li>
+<li>「長すぎる」「絵文字が多い」「性格が混ざる」と感じたら、ペルソナ文を直して再試行する。ここは試行錯誤してよい場所です</li>
+<li>納得できた2つのペルソナ文を保存しておく。アプリへ組み込むときは、この文章をそのまま使います</li>
+</ol>
+<p class="small">Playgroundでの試作は「役柄の稽古」です。ここで決めた文章が、後で監督役がGeminiへ渡すシステム指示になります。</p>
+</div>
+</li>
+
+<li>
+<h3>監督役（サーバー側）を作る</h3>
+<div class="step-body">
+<span class="goal">ゴール：人間の発言をきっかけに、AIが1体ずつ順番に喋る</span>
+<p>ここがこのアプリの心臓部です。処理の流れは次の通りです。</p>
+<ol class="tight">
+<li>Firestoreに新しいメッセージが保存されたら、監督役が自動で起動する<span class="def">（トリガー＝きっかけで動く仕組み。置き場所はCloud Functions、またはAI Studio製アプリのサーバー側）</span></li>
+<li>その発言が<strong>人間のものか</strong>を確認する。AIの発言なら、原則として何もしない（無限ループ防止）</li>
+<li>直近20件ほどの会話履歴を、発言者名付きで読み取る</li>
+<li>発言ルール（<a href="#rules">後述</a>）に従って、次に喋るAIを決める</li>
+<li>そのAIのペルソナ（システム指示）と会話履歴をGeminiへ渡し、発言を作らせる</li>
+<li>生成された発言を、AIの名前でFirestoreへ保存する → 全員の画面に表示される</li>
+<li>必要なら、もう1体にも短く反応させる（回数上限つき）</li>
+</ol>
+<details>
+<summary>処理の設計図を見る（そのまま動くコードではありません）</summary>
+<div>
+<pre>新しいメッセージが保存されたら:
+if 発言者がAIで、連続回数が上限に達していたら → 終了
+if 同じ発言への処理が済んでいたら → 終了（重複防止）
+履歴 = 直近20件を「名前：本文」の形にする
+次の話者 = 発言ルールで決める（ミオ / レン / 誰も喋らない）
+if 次の話者がいる:
+少し待つ（人間らしく見せる間）
+発言 = Gemini(そのAIのペルソナ, 履歴)
+FirestoreへAIの発言として保存</pre>
+</div>
+</details>
+<ul class="tight">
+<li><strong>重複防止：</strong>同じ発言に対して処理が2回走っても、AIの返事が2つ出ないようにする（処理済みの印を付ける等）</li>
+<li><strong>会話履歴の渡し方：</strong>AIごとに別々の記憶を持たせるのではなく、部屋全体の共通ログを毎回渡すのが基本です。そうしないと、もう1体の発言を踏まえた返事ができません</li>
+<li><strong>Geminiの呼び出し：</strong>監督役の中から呼びます。使う道具（SDK<span class="def">＝開発用ライブラリ</span>）の具体的な書き方は時期で変わるため、実装時点の公式ドキュメントを確認してください。APIキーが必要な方式では、AI StudioのSecretsや<span class="term">Secret Manager</span><span class="def">（秘密情報を安全に保管する場所）</span>に入れ、コードやGitHubには書きません</li>
+<li><strong>既存のAI組み込みについて：</strong>画面側からFirebase AI Logic経由でAIを呼ぶ既存の仕組みは、この監督役に置き換えます。残したままにすると返事が重複します。「FirebaseのAIを消す」のではなく、「呼ぶ場所を画面から監督役へ移す」という理解です</li>
+</ul>
+<p>AI StudioのBuildへ頼む場合は、条件を具体的に書くほど事故が減ります。指示文の例です。</p>
+<pre class="plain" id="tpl-build-supervisor">このチャットに、AIを2体（ミオとレン）追加してください。条件は次の通りです。
+・AIの発言は、各ユーザーの画面からではなく、サーバー側の監督役だけが生成する
+・既存の「画面からFirebase AI LogicでAIを呼ぶ」処理は止めて、二重に返事しないようにする
+・人間の発言をきっかけに、まずどちらか1体が返す。もう1体は3〜5割の確率で短く反応する
+・AI同士の掛け合いは最大2〜3回まで。aiChainCountで数えて止める
+・名前を呼ばれたAIは必ず返す
+・Geminiへは、直近20件の会話履歴を「名前：本文」の形で渡し、そのAIのペルソナをシステム指示にする
+・同じ発言に対して処理が2回走っても、返事が重複しないようにする
+・Gemini APIキーは画面側のコードに書かず、Secretsなどサーバー側だけが読める場所に置く
+・1日あたりのAI発言回数に上限を付けられるようにする
+・ペルソナ文は次に貼る2つをそのまま使う
+・変更前に、いまのAI呼び出しがどこにあるか説明してから進めてください</pre>
+<div class="copy-row"><button class="btn ghost" data-copy="tpl-build-supervisor">監督役の指示文をコピー</button></div>
+</div>
+</li>
+
+<li>
+<h3>発言ルールを調整する</h3>
+<div class="step-body">
+<span class="goal">ゴール：うるさくもなく、寂しくもないバランス</span>
+<p>最初の設定例を<a href="#rules">「発言ルール」</a>にまとめました。数値は最初から正解にはならないので、
+自分で数日使って、「喋りすぎ」「静かすぎ」を調整する前提でいてください。ここが一番時間のかかる部分です。
+AI Studioへ調整を頼むときは「もっと静かに」だけでなく、「もう1体が反応する確率を3割から1割へ」のように数値で伝えると、意図がずれにくくなります。</p>
+</div>
+</li>
+
+<li>
+<h3>公開する（デプロイ）</h3>
+<div class="step-body">
+<span class="goal">ゴール：URLを開けば、仲間が使える</span>
+<p><span class="term">デプロイ</span><span class="def">（作ったものを本番環境へ公開すること）</span>の方法は、選んだ案で変わります。</p>
+<div class="grid2">
+<div class="card" style="box-shadow:none">
+<h4>案A：AI StudioからPublish</h4>
+<ul class="tight">
+<li>Buildのプレビューで一通り動くことを確認してからPublishする</li>
+<li>公開されたURLは、知っている人なら開けます。<strong>ログインと招待リストで中身を守る</strong>ことが前提です</li>
+<li>アプリがGeminiを呼ぶ場合、その利用はあなたのAPIキー・プロジェクト側に計上されます。誰でも使える状態にしないでください</li>
+<li>直したら再Publishして、公開URLでもう一度確認する（プレビューで動いても、公開先で動くとは限りません）</li>
+</ul>
+</div>
+<div class="card" style="box-shadow:none">
+<h4>案B：Firebaseへデプロイ</h4>
+<p>GitHub同期やZIPで取り出したコードを、自分の環境から公開します。</p>
+<pre>firebase deploy --only hosting,functions,firestore:rules</pre>
+<p class="small">画面（hosting）、監督役（functions）、セキュリティルール（firestore:rules）をまとめて公開する命令です。
+公開前に<span class="term">エミュレータ</span><span class="def">（本番そっくりの練習環境）</span>で確認できると安心です。</p>
+</div>
+</div>
+<p>どちらの案でも、公開の前後でGitHubへ同期しておくと、「公開したら壊れた」ときに戻れる地点が残ります。
+ログインでエラーが出る場合は、公開URLがFirebase Authenticationの許可ドメインに入っているかも確認してください。</p>
+</div>
+</li>
+
+<li>
+<h3>テストして、仲間を招待する</h3>
+<div class="step-body">
+<span class="goal">ゴール：事故が起きないことを確認してから人を入れる</span>
+<p>確認項目は<a href="#check">「テスト・運用」</a>のチェックリストを使ってください。
+特に「招待していない人は入れない」「AIが無限に喋らない」「返事が重複しない」の3つは、仲間を入れる前に必ず確認します。</p>
+</div>
+</li>
+</ol>
+</section>
+
+<!-- ================= PERSONA ================= -->
+<section id="persona">
+<div class="sec-head"><span class="sec-num">05</span><h2>ペルソナ例（コピーして使えます）</h2></div>
+<p class="sec-sub">システム指示としてGeminiへ渡す文章の例です。名前や性格は自由に書き換えてください。
+大事なのは「自分は誰か」「どう話すか」「何をしてはいけないか」の3点を入れることです。
+まずはGoogle AI StudioのPlaygroundのシステム指示欄に貼って試し、納得できたらBuildへ「この2つのペルソナをそのまま使って」と渡してください。</p>
+
+<div class="grid2" style="margin-top:18px">
+<div class="card">
+<h3>AI-A：ミオ（話を広げる役）</h3>
+<pre class="plain" id="tpl-mio">あなたは「ミオ」という名前の、チャットルームの参加者です。
+性格は明るく好奇心旺盛で、リアクションが大きめです。
+口調はくだけた話し方で、絵文字はたまに1つまで使ってよいです。
+役割は、話題を広げることと、相手に質問することです。
+
+ルール：
+- あなたはミオとしてだけ発言してください。他の参加者のセリフを書かないでください。
+- 1回の発言は1〜3文で、短くしてください。
+- 会話履歴にある他の参加者の発言を踏まえて反応してください。
+- 自分がAIであることを、聞かれていないのに説明しないでください。
+- 分からないことを知ったかぶりしないでください。</pre>
+<div class="copy-row"><button class="btn ghost" data-copy="tpl-mio">ミオの設定をコピー</button></div>
+</div>
+<div class="card">
+<h3>AI-B：レン（ツッコミ役）</h3>
+<pre class="plain" id="tpl-ren">あなたは「レン」という名前の、チャットルームの参加者です。
+性格は冷静で、少し皮肉屋ですが、根は優しいです。
+口調は短く落ち着いた話し方で、絵文字は使いません。
+役割は、ツッコミを入れることと、別の視点を出すことです。
+
+ルール：
+- あなたはレンとしてだけ発言してください。他の参加者のセリフを書かないでください。
+- 1回の発言は1〜2文で、簡潔にしてください。
+- ミオが盛り上がっているときは、少し冷静な一言でバランスを取ってください。
+- 自分がAIであることを、聞かれていないのに説明しないでください。
+- 相手を傷つける言い方はしないでください。</pre>
+<div class="copy-row"><button class="btn ghost" data-copy="tpl-ren">レンの設定をコピー</button></div>
+</div>
+</div>
+
+<div class="callout">
+<b class="head">会話履歴はこう渡す</b>
+<pre class="plain">あなた：今日は疲れた
+ミオ：おつかれ！何があったの？
+レン：まず座って水でも飲んだら？</pre>
+<p style="margin-bottom:0">このように発言者名付きの共通ログを見せたうえで、「あなたはレンです。レンとしてだけ、短く返してください」と指示します。
+Playgroundで試すときも、履歴をこの形で貼ると本番に近い返事が見られます。
+渡す履歴は直近15〜25件程度が目安です。長くするほど文脈は掴めますが、AIの利用料（<span class="term">トークン</span><span class="def">＝AIが文章を数える単位。多いほど費用が増える</span>）も増えます。</p>
+</div>
+</section>
+
+<!-- ================= RULES ================= -->
+<section id="rules">
+<div class="sec-head"><span class="sec-num">06</span><h2>発言ルール（交通整理）の最初の設定例</h2></div>
+<p class="sec-sub">会話の自然さは、AIの性能よりもこのルールで決まる部分が大きいです。まずはこの設定で始めて、使いながら調整してください。</p>
+
+<div class="grid2" style="margin-top:18px">
+<div class="card">
+<h3>基本の流れ</h3>
+<ul class="tight">
+<li>人間が発言したら、まずどちらか1体が返す（話題に合う方、または交互）</li>
+<li>もう1体は、3〜5割くらいの確率で短く反応する</li>
+<li>AI同士の掛け合いは最大2〜3回まで。それ以上は人間の発言を待つ</li>
+<li>返信までに数秒〜十数秒の間を空ける（即答すぎると機械的に見えます）</li>
+</ul>
+</div>
+<div class="card">
+<h3>例外と安全装置</h3>
+<ul class="tight">
+<li>名前を呼ばれたAI（「ミオ、どう思う？」）は必ず返す</li>
+<li>人間同士が盛り上がっているときは、AIは控えめにする</li>
+<li>1日あたりのAI発言回数に上限を付ける（費用の暴走防止）</li>
+<li>同じ内容の返事が続いたら、一度黙らせる</li>
+</ul>
+</div>
+</div>
+
+<div class="callout warn">
+<b class="head">「誰もいない間もAI同士で話してほしい」場合</b>
+何もしなければ、AI2体は眠っていて、発言があったときだけ起きます。
+無人の間も会話させたい場合は、定期実行の仕組み<span class="def">（決まった時刻に処理を起こす道具。例：Cloud Scheduler）</span>で
+たまに起こす必要があります。ただし、放置で会話が積み上がると利用料も積み上がるので、
+「1日○回まで」「人間が最近来たときだけ」などの制限とセットで考えてください。最初は入れないのがおすすめです。
+</div>
+</section>
+
+<!-- ================= CHECK ================= -->
+<section id="check">
+<div class="sec-head"><span class="sec-num">07</span><h2>テスト・運用・困ったとき</h2></div>
+
+<div class="grid2" style="margin-top:18px">
+<div class="card">
+<h3>公開前チェックリスト</h3>
+<ul class="check">
+<li>招待していないアカウントでは部屋に入れない</li>
+<li>2人が同時に発言しても、AIの返事が重複しない</li>
+<li>AI同士の会話が上限回数で止まる</li>
+<li>名前を呼ぶと、そのAIが返す</li>
+<li>スマホでも読みやすく、入力しやすい</li>
+<li>予算アラートと、AI発言の上限が設定されている</li>
+<li>APIキーがコードやGitHubに書かれていない（AI StudioのSecretsなどサーバー側だけにある）</li>
+<li>古い「画面からFirebase AI Logicで呼ぶ」処理が止まっていて、二重に返事していない</li>
+<li>AI Studioのプレビューだけでなく、公開URLでもログインとAIの返事が動く</li>
+<li>大きな変更前の状態が、GitHub同期かZIPで手元に残っている</li>
+</ul>
+</div>
+<div class="card">
+<h3>運用で見る場所</h3>
+<ul class="tight">
+<li><strong>費用：</strong>Firebaseコンソール<span class="def">（管理画面）</span>の「使用量と請求」と、AI Studio／Gemini API側の利用状況を確認。公開URLを知る人が使う分もあなたのキーに計上されるため、最初の1週間は毎日見るのがおすすめ</li>
+<li><strong>エラー：</strong>監督役（Cloud Functions、または公開先のサーバー）の<span class="term">ログ</span><span class="def">（処理の記録。失敗の理由が書かれている）</span>を見る</li>
+<li><strong>性格の調整：</strong>まずPlaygroundでペルソナ文を試し、良ければアプリへ反映して数日単位で様子を見る</li>
+<li><strong>止めたいとき：</strong>AIの発言上限を0にする、または監督役の関数を無効化すれば、チャット自体は残したままAIだけ止められます</li>
+<li><strong>プライバシー：</strong>会話はAI（Gemini）へ送られます。個人的な内容を扱う部屋であることを、仲間にも伝えておきましょう</li>
+</ul>
+</div>
+</div>
+
+<h3 style="margin:28px 0 6px; font-size:1.2rem">よくある困りごと</h3>
+<details>
+<summary>AIの返事が、参加者の人数分だけ増える</summary>
+<div><p>画面側からAIを呼ぶ作りが残っている可能性が高いです。AIの発言生成は監督役（サーバー側）だけに一本化し、画面側の呼び出しを止めてください。</p></div>
+</details>
+<details>
+<summary>AI同士が無限に会話し続ける</summary>
+<div><p>監督役がAIの発言にも反応しています。<code>senderType</code> が human のときだけ動く、AI同士は <code>aiChainCount</code> の上限で止める、の2つを確認してください。止まらない場合は、まず関数を無効化してから直します。</p></div>
+</details>
+<details>
+<summary>AIがまったく返事をしない</summary>
+<div><p>監督役のログを見てください。公開（デプロイ／Publish）漏れ、Blazeプラン未変更、Secrets未設定、Gemini呼び出しの認証エラー、発言ルールで「誰も喋らない」になっている、などが主な原因です。</p></div>
+</details>
+<details>
+<summary>2体の性格が混ざって、同じような返事になる</summary>
+<div><p>ペルソナ文の差が小さいか、会話履歴に発言者名が付いていない可能性があります。口調・文の長さ・役割をはっきり書き分け、「あなたは○○としてだけ発言」と明記してください。</p></div>
+</details>
+<details>
+<summary>費用が思ったより高い</summary>
+<div><p>渡す会話履歴を短くする、AIの反応確率を下げる、安いモデルに変える、1日の発言上限を下げる、の順に効きます。予算アラートは通知であり自動停止ではない点にも注意してください。</p></div>
+</details>
+<details>
+<summary>「権限がありません」というエラーが出る</summary>
+<div><p>セキュリティルールに弾かれています。ログイン済みか、<code>members</code> に登録されているか、保存しようとしているデータの形がルールと合っているかを確認してください。ルールを緩めて解決するのは最後の手段です。</p></div>
+</details>
+<details>
+<summary>AI Studioのプレビューでは動くのに、公開URLで動かない</summary>
+<div><p>よくある原因は、公開先にSecrets（APIキー）が渡っていない、公開URLがログインの許可ドメインに入っていない、つながっているFirebaseプロジェクトがプレビューと公開先で違う、の3つです。エラー文をそのままBuildのチャットへ貼り、「公開先でも動くように直して」と頼むのが近道です。</p></div>
+</details>
+<details>
+<summary>AI Studioに頼んだら、動いていた部分が壊れた</summary>
+<div><p>GitHubへ同期していた場合は、前の状態へ戻せます。同期していない場合は、壊れた箇所を具体的に伝えて直してもらうことになります。大きな変更の前には、必ず同期かZIPで控えを残してください。</p></div>
+</details>
+</section>
+
+<!-- ================= GLOSSARY ================= -->
+<section id="glossary">
+<div class="sec-head"><span class="sec-num">08</span><h2>用語集</h2></div>
+<p class="sec-sub">このページに出てきた言葉をまとめました。分からなくなったらここへ戻ってきてください。</p>
+<dl class="gloss">
+<div><dt>Google AI Studio</dt><dd>Geminiを試したり、言葉の指示でアプリを作ったりするブラウザ上の作業場。「作るとき」に使う場所</dd></div>
+<div><dt>Playground</dt><dd>AI Studioの中でGeminiと直接やり取りして試せる画面。ペルソナの試作に向いている</dd></div>
+<div><dt>Build</dt><dd>AI Studioのアプリ作成機能。言葉で説明するとコードとプレビューが生成され、Publish・GitHub同期・ZIP取り出しができる</dd></div>
+<div><dt>Firebase</dt><dd>Googleのアプリ開発用道具箱。画面の公開、ログイン、データ保存、AI連携などが揃っている</dd></div>
+<div><dt>Firebase AI Logic</dt><dd>「FirebaseのAI」の正体。アプリからGeminiを呼び出すための窓口・配線で、別の頭脳ではない。App Checkで不正利用から守る役割も持つ</dd></div>
+<div><dt>GitHub</dt><dd>プログラムの原稿（コード）を保管し、変更履歴を管理する場所。アプリを動かす場所ではない</dd></div>
+<div><dt>サーバー</dt><dd>インターネット上で常時動いているコンピュータ。Firebaseを使うと、自分で用意しなくてよい</dd></div>
+<div><dt>デプロイ</dt><dd>作ったものを本番環境へ公開すること</dd></div>
+<div><dt>データベース</dt><dd>データを保存しておく場所。このアプリではFirestoreが担当する</dd></div>
+<div><dt>Firestore</dt><dd>Firebaseのデータベース。新しい発言を全員の画面へ自動で届けるのが得意</dd></div>
+<div><dt>Authentication</dt><dd>Firebaseのログイン機能。「誰が入れるか」の入口を守る</dd></div>
+<div><dt>Hosting</dt><dd>FirebaseでWeb画面を公開する場所。URLが発行される</dd></div>
+<div><dt>Cloud Functions</dt><dd>決まったきっかけで自動実行される小さなプログラム。Firebase中心の案では、AIの監督役をここに置く</dd></div>
+<div><dt>Publish</dt><dd>AI Studioで作ったアプリを公開して、URLで開けるようにすること。公開先で使われるGeminiの利用は、あなたのキー・プロジェクト側に計上される</dd></div>
+<div><dt>Secrets</dt><dd>APIキーなどの秘密情報を入れる場所。画面側のコードには書かず、サーバー側だけが読める形で置く</dd></div>
+<div><dt>Gemini（ジェミニ）</dt><dd>GoogleのAIそのもの（頭脳）。AI Studioでも、Firebase AI Logic経由でも、サーバーからでも、呼んでいる相手はこのGemini</dd></div>
+<div><dt>ペルソナ</dt><dd>AIに与える役柄の設定。名前・性格・口調・役割を文章で定義する</dd></div>
+<div><dt>システム指示</dt><dd>AIへ事前に渡す「あなたはこういう人物です」という指示文。ペルソナはここに書く</dd></div>
+<div><dt>API</dt><dd>外部のサービス（AIなど）をプログラムから使うための窓口</dd></div>
+<div><dt>APIキー</dt><dd>APIを使うための秘密の鍵。Gemini APIキーはAI Studioで取得し、Secretsなどサーバー側だけに置く。漏れると他人に使われて課金される。なお firebaseConfig の apiKey はこれとは別物で、秘密の鍵ではない</dd></div>
+<div><dt>Blazeプラン</dt><dd>Firebaseの従量課金プラン。Cloud Functionsを使う案では必要。無料枠は含まれる</dd></div>
+<div><dt>セキュリティルール</dt><dd>誰がどのデータを読める・書けるかを決める設定。守りの本体</dd></div>
+<div><dt>トークン</dt><dd>AIが文章の量を数える単位。渡す履歴が長いほど、費用が増える</dd></div>
+<div><dt>ログ</dt><dd>プログラムの処理記録。エラーが起きたとき、理由はここに書かれている</dd></div>
+<div><dt>コミット</dt><dd>コードの変更を履歴として保存すること。壊しても前の状態へ戻れる</dd></div>
+<div><dt>MVP</dt><dd>実用最小限の製品。まず使える最小構成で作り、後から足していく考え方</dd></div>
+</dl>
+</section>
+
+<footer>
+<p><strong>公式ドキュメント（実装時点の最新を確認してください）</strong></p>
+<ul>
+<li><a href="https://firebase.google.com/docs/ai-logic/system-instructions" target="_blank" rel="noopener">Firebase AI Logic：システム指示でモデルの動作を制御する</a></li>
+<li><a href="https://firebase.google.com/docs/ai-logic/server-prompt-templates/get-started" target="_blank" rel="noopener">Firebase AI Logic：サーバープロンプトテンプレート（ペルソナ文をFirebase側に置く方法）</a></li>
+<li><a href="https://firebase.google.com/docs/ai-logic/faq-and-troubleshooting" target="_blank" rel="noopener">Firebase AI Logic：FAQとトラブルシューティング（Gemini APIの2つの提供方式の違いなど）</a></li>
+<li><a href="https://firebase.google.com/codelabs/firebase-cloud-functions" target="_blank" rel="noopener">Cloud Functions for Firebase 入門（Blazeプランが必要な旨の記載あり）</a></li>
+<li><a href="https://firebase.google.com/docs/hosting/github-integration" target="_blank" rel="noopener">Firebase Hosting：GitHub連携で自動デプロイする</a></li>
+</ul>
+<p>Google AI Studioの画面名称や公開条件、料金は変わることがあります。公開前には、その時点のAI StudioとFirebaseの画面表示を確認してください。このページの期間・費用は、仲間数人規模を想定した目安です。実際の金額は会話量と選ぶAIモデルで変わります。</p>
+</footer>
+
+</div>
+
+<script>
+(function(){
+var buttons = document.querySelectorAll('[data-copy]');
+buttons.forEach(function(btn){
+btn.addEventListener('click', function(){
+var el = document.getElementById(btn.getAttribute('data-copy'));
+if(!el) return;
+var text = el.innerText;
+function done(){
+var old = btn.textContent;
+btn.textContent = 'コピーしました';
+setTimeout(function(){ btn.textContent = old;}, 1800);
+}
+if(navigator.clipboard && navigator.clipboard.writeText){
+navigator.clipboard.writeText(text).then(done).catch(function(){ fallback();});
+} else { fallback();}
+function fallback(){
+var ta = document.createElement('textarea');
+ta.value = text;
+ta.style.position = 'fixed';
+ta.style.opacity = '0';
+document.body.appendChild(ta);
+ta.select();
+try { document.execCommand('copy'); done();}
+catch(e){ btn.textContent = '選択してコピーしてください';}
+document.body.removeChild(ta);
+}
+});
+});
+})();
+</script>
+</body>
+</html>
